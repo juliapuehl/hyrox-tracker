@@ -1,0 +1,51 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+This is a web app for tracking the time of each participant during a Hyrox Competition. During the Hyrox Competition, each participant has to go through eight exercises: Ski Erg, Sled Push, Sled Pull, Burpee Broad Jump, Rowing, Farmers Carry, Sandbag Lunges, Wall Balls. In between each exercise, there is a 1km run. The Hyrox Tracker app has two screens: one for adding participants and tracking their times and one for viewing the tracked time results of all participants. Each participant has a name, email and starting time. For each participant, the total time has to be tracked and the time for each exercise (split times). When a participant has finished all exercises, their results should be saved in a pdf which is then sent automatically to their email address. The function to add participants should only be visible for the admin user.
+
+## Commands
+
+- `npm run dev` — start the Next.js dev server (Turbopack) at http://localhost:3000
+- `npm run build` — production build
+- `npm run start` — serve the production build
+- `npm run lint` — ESLint (flat config via `eslint-config-next`)
+- `npm test` — run the full Vitest suite (currently no test files exist — `vitest run` exits 1 with "No test files found" until one is added)
+- `npx vitest run path/to/file.test.tsx` — run a single test file
+- `npx vitest run -t "test name"` — run tests matching a name
+- `npx tsc --noEmit` — type-check without emitting
+
+## Backend (Firebase)
+
+This app is wired to a Firebase project (`hyrox-tracker-puehl`):
+
+- `lib/firebase.ts` initializes the client SDK (`auth`, `db` for Firestore) from `NEXT_PUBLIC_FIREBASE_*` env vars, which live in `.env.local` (gitignored, not committed).
+- `lib/auth-context.tsx` exposes an `AuthProvider`/`useAuth()` React context (wraps the root layout in `app/layout.tsx`) that tracks Firebase Auth state via `onAuthStateChanged`.
+- Email/Password is the only enabled Auth provider (`firebase.json` → `auth.providers`).
+- `firestore.rules` / `firestore.indexes.json` are deployed with `npx firebase-tools deploy --only firestore` (or `--only auth` for provider changes) — not via the Firebase console.
+- This app has exactly one admin account (`jcpuehl@gmail.com`) and no self-service sign-up — there is intentionally no "regular user" tier. `firestore.rules` hardcodes that account's UID in an `isAdmin()` helper: the `participants` collection is publicly readable (for the results-viewing experience) but only writable by that one UID. If the admin account is ever recreated, the UID in `firestore.rules` must be updated and redeployed.
+
+## Architecture
+
+This is a Next.js 16 App Router project (React 19, Tailwind v4). Route segments under `app/` are real URL path prefixes (not route groups — no parentheses), so routes always include the segment name.
+
+- `app/page.tsx` — `/` just `redirect()`s to `/timeTracker`; it isn't a real screen of its own.
+- `app/resultsOverview/` — `layout.tsx` has no auth guard (results are meant to be publicly viewable, per the Backend section's Firestore rules). `page.tsx` (`/resultsOverview`) is still an unstyled placeholder; `preview/page.tsx` (`/resultsOverview/preview`) is a scratch page for previewing new UI components, not a real route.
+- `app/timeTracker/` — **there is no auth guard here.** `layout.tsx` is a plain server component that always renders `Header` plus a `flex flex-1` row wrapper around `children`, for every visitor regardless of login state — logged-out and logged-in users see identical data and pages. The *only* thing that varies by auth is whether write affordances are enabled (e.g. `ParticipantsSidebar`'s `canAddParticipant` prop, driven by `!!useAuth().user` in `app/timeTracker/page.tsx`); the real enforcement is server-side, in `firestore.rules` (see Backend section). Pages here render fragments like `<ParticipantsSidebar /><main>...</main>` directly into that row wrapper, rather than supplying their own outer wrapper.
+  - `/timeTracker` — start screen: `ParticipantsSidebar` (live `onSnapshot` on the public `participants` collection) + an empty-selection prompt
+  - `/timeTracker/login` — the email/password login form, including a "Forgot password?" flow. There is no sign-up page — accounts aren't self-service (see Backend section).
+  - `/timeTracker/participant`, `/timeTracker/participant/create`, `/timeTracker/participant/[id]` — still old placeholder pages (pre-redesign), rendering plain block content (`.page-content`/`.center-content` global classes) inside the layout's flex-row wrapper — works today only because those classes set their own explicit width/height rather than depending on the parent.
+
+The root `app/layout.tsx` wraps everything in `AuthProvider`, so `useAuth()` is available in any client component anywhere in the tree.
+
+`components/Header` is shared across the entire app (it's rendered once, from `app/timeTracker/layout.tsx`, since every route lives under `app/timeTracker/` or redirects there). It reads `useAuth()` itself: logged out shows a `LogIn` icon linking to `/timeTracker/login`; logged in shows a `LogOut` icon that calls Firebase `signOut` and redirects there. There is no more `components/Navbar`.
+
+Path alias `@/*` maps to the repo root (configured in `tsconfig.json`), e.g. `@/lib/firebase`, `@/components/Header`.
+
+Tests live under `tests/` (mirroring source structure) and use Vitest + jsdom + React Testing Library; setup is in `vitest.setup.ts`, config in `vitest.config.mts`. `vitest.config.mts` loads `NEXT_PUBLIC_*` vars from `.env.local` via Vite's `loadEnv` (Vitest doesn't do this automatically like Next.js does) — any component that touches `lib/firebase.ts` needs this to render in tests. Components using `next/navigation` hooks (e.g. `useRouter`) need that module mocked in the test file, since RTL's `render()` doesn't mount a Next.js router.
+
+## Known inconsistencies
+
+- `app/resultsOverview/page.tsx` is titled "Results Overview" but is still an unstyled placeholder, not yet built out as the real public results view implied by its route.
