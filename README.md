@@ -1,6 +1,6 @@
-# Pocket Heist
+# Hyrox Tracker
 
-Starter project for the Claude Code Masterclass.
+Tracks participant times during a Hyrox competition.
 
 ## Getting Started
 
