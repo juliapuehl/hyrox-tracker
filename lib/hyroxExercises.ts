@@ -1,0 +1,58 @@
+import type { HyroxExercises } from "@/lib/types"
+
+export const HYROX_EXERCISE_ORDER: HyroxExercises[] = [
+  "Run1",
+  "SkiErg",
+  "Run2",
+  "Sled Push",
+  "Run3",
+  "Sled Pull",
+  "Run4",
+  "Burpee Broad Jump",
+  "Run5",
+  "Rowing",
+  "Run6",
+  "Farmer's Carry",
+  "Run7",
+  "Sandbag Lunges",
+  "Run8",
+  "Wall Balls",
+]
+
+export const HYROX_EXERCISE_LABEL: Record<HyroxExercises, string> = {
+  Run1: "Run",
+  SkiErg: "SkiErg",
+  Run2: "Run",
+  "Sled Push": "Sled Push",
+  Run3: "Run",
+  "Sled Pull": "Sled Pull",
+  Run4: "Run",
+  "Burpee Broad Jump": "Burpee Broad Jump",
+  Run5: "Run",
+  Rowing: "Rowing",
+  Run6: "Run",
+  "Farmer's Carry": "Farmer's Carry",
+  Run7: "Run",
+  "Sandbag Lunges": "Sandbag Lunges",
+  Run8: "Run",
+  "Wall Balls": "Wall Balls",
+}
+
+export const HYROX_EXERCISE_DISTANCE: Record<HyroxExercises, string> = {
+  Run1: "1 km",
+  SkiErg: "1000 m",
+  Run2: "1 km",
+  "Sled Push": "50 m",
+  Run3: "1 km",
+  "Sled Pull": "50 m",
+  Run4: "1 km",
+  "Burpee Broad Jump": "80 m",
+  Run5: "1 km",
+  Rowing: "1000 m",
+  Run6: "1 km",
+  "Farmer's Carry": "200 m",
+  Run7: "1 km",
+  "Sandbag Lunges": "100 m",
+  Run8: "1 km",
+  "Wall Balls": "100 reps",
+}

@@ -4,18 +4,21 @@ import type { ParticipantStatus } from "@/lib/types"
 type ParticipantListItemProps = {
   name: string
   status: ParticipantStatus
-  /** Visually calls out the next "not started" participant in the queue. */
+  /** Visually calls out the next "not started" participant in the queue, or the one currently selected for tracking. */
   highlighted?: boolean
+  onClick?: () => void
 }
 
-export default function ParticipantListItem({ name, status, highlighted = false }: ParticipantListItemProps) {
+export default function ParticipantListItem({ name, status, highlighted = false, onClick }: ParticipantListItemProps) {
   const isInProgress = status === "in progress"
   const isFinished = status === "finished"
   const isEmphasized = isInProgress || (status === "not started" && highlighted)
 
   return (
-    <div
-      className={`flex items-center justify-between gap-3 w-full rounded-2xl border px-6 py-3 ${
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-center justify-between gap-3 w-full rounded-2xl border px-6 py-3 text-left ${
         isFinished
           ? "border-[#2E7566] shadow-[2px_2px_4px_0px_rgba(0,0,0,0.55)]"
           : isEmphasized
@@ -48,6 +51,6 @@ export default function ParticipantListItem({ name, status, highlighted = false 
           {status.toUpperCase()}
         </p>
       </div>
-    </div>
+    </button>
   )
 }
