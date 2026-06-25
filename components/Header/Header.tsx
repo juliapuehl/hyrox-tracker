@@ -56,14 +56,20 @@ export default function Header() {
             </Link>
           )}
           <nav className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5 rounded-lg bg-[#FEEB35] px-4 py-2 text-[12.8px] font-semibold text-black">
+            <Link
+              href="/timeTracker"
+              className="flex items-center gap-1.5 rounded-lg bg-[#FEEB35] px-4 py-2 text-[12.8px] font-semibold text-black"
+            >
               <Clock size={18} />
               Tracker
-            </span>
-            <span className="flex items-center gap-1.5 rounded-lg bg-[#FFFACE] px-4 py-2 text-[12.8px] font-semibold text-[#2D2D2D]">
+            </Link>
+            <Link
+              href="/resultsOverview"
+              className="flex items-center gap-1.5 rounded-lg bg-[#FFFACE] px-4 py-2 text-[12.8px] font-semibold text-[#2D2D2D]"
+            >
               <BarChart3 size={18} />
               Results Overview
-            </span>
+            </Link>
           </nav>
         </div>
       </div>

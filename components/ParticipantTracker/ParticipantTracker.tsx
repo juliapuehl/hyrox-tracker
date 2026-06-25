@@ -13,9 +13,10 @@ type ParticipantTrackerProps = {
 
 function formatDuration(ms: number) {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000))
-  const minutes = Math.floor(totalSeconds / 60)
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
   const seconds = totalSeconds % 60
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
 }
 
 function statusStyles(status: ParticipantStatus) {
@@ -33,6 +34,7 @@ function toFirestoreSplits(splits: Partial<Record<HyroxExercises, Date>>) {
 export default function ParticipantTracker({ participant }: ParticipantTrackerProps) {
   const [now, setNow] = useState(() => new Date())
   const [error, setError] = useState<string | null>(null)
+  const [showResetConfirm, setShowResetConfirm] = useState(false)
   const currentRowRef = useRef<HTMLDivElement | null>(null)
   const splitsListRef = useRef<HTMLDivElement | null>(null)
 
@@ -109,7 +111,7 @@ export default function ParticipantTracker({ participant }: ParticipantTrackerPr
   }
 
   async function handleReset() {
-    if (!window.confirm(`Reset ${participant.name}'s progress? This clears all recorded split times.`)) return
+    setShowResetConfirm(false)
     setError(null)
     try {
       await updateDoc(participantRef, {
@@ -140,7 +142,7 @@ export default function ParticipantTracker({ participant }: ParticipantTrackerPr
         </div>
         <button
           type="button"
-          onClick={handleReset}
+          onClick={() => setShowResetConfirm(true)}
           className="flex items-center gap-1.5 rounded-lg border border-[#57595A] px-[17px] py-[9px] shadow-[2px_2px_4px_0px_rgba(0,0,0,0.35)] text-[#57595A]"
         >
           <RefreshCw size={18} />
@@ -314,6 +316,44 @@ export default function ParticipantTracker({ participant }: ParticipantTrackerPr
           )}
         </div>
       </div>
+
+      {showResetConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          onClick={() => setShowResetConfirm(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reset-participant-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl border border-[#D2D3D3] bg-white px-8 py-8"
+          >
+            <p id="reset-participant-title" className="font-manrope font-semibold text-2xl text-[#57595A] pb-2">
+              Reset Participant
+            </p>
+            <p className="text-sm text-[#8E9090] pb-6">
+              Reset {participant.name}&apos;s progress? This clears all recorded split times.
+            </p>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowResetConfirm(false)}
+                className="flex-1 rounded-lg border border-[#D2D3D3] px-4 py-2 font-manrope font-semibold text-[#2D2D2D]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="flex-1 rounded-lg border border-[#E8B4B4] bg-[#F9E4E4] px-4 py-2 font-manrope font-semibold text-[#8E3B3B]"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   )
 }
