@@ -1,11 +1,15 @@
-export default function RootLayout({
+// components
+import Header from "@/components/Header"
+
+export default function ResultsOverviewLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
   return (
-    <main className="public">
-      {children}
-    </main>
+    <div className="flex flex-col h-screen">
+      <Header />
+      <div className="flex flex-1 min-h-0">{children}</div>
+    </div>
   )
 }

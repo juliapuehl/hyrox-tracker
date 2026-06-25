@@ -4,19 +4,13 @@ import { useEffect, useRef, useState } from "react"
 import { deleteField, doc, Timestamp, updateDoc } from "firebase/firestore"
 import { CheckCircle2, Play, RefreshCw, Rewind, SkipForward } from "lucide-react"
 import { db } from "@/lib/firebase"
+import { formatDuration } from "@/lib/formatDuration"
 import { HYROX_EXERCISE_DISTANCE, HYROX_EXERCISE_LABEL, HYROX_EXERCISE_ORDER } from "@/lib/hyroxExercises"
+import { getSegmentStart, getTotalDurationMs } from "@/lib/results"
 import type { HyroxExercises, Participant, ParticipantStatus } from "@/lib/types"
 
 type ParticipantTrackerProps = {
   participant: Participant
-}
-
-function formatDuration(ms: number) {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
-  const hours = Math.floor(totalSeconds / 3600)
-  const minutes = Math.floor((totalSeconds % 3600) / 60)
-  const seconds = totalSeconds % 60
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
 }
 
 function statusStyles(status: ParticipantStatus) {
@@ -60,10 +54,6 @@ export default function ParticipantTracker({ participant }: ParticipantTrackerPr
   }, [completedCount, participant.status])
   const currentExercise: HyroxExercises | undefined = HYROX_EXERCISE_ORDER[completedCount]
   const progressPercent = Math.round((completedCount / HYROX_EXERCISE_ORDER.length) * 100)
-
-  function segmentStartFor(index: number): Date | undefined {
-    return index === 0 ? participant.actualStartTime : splits[HYROX_EXERCISE_ORDER[index - 1]]
-  }
 
   const participantRef = doc(db, "participants", participant.id)
 
@@ -175,7 +165,7 @@ export default function ParticipantTracker({ participant }: ParticipantTrackerPr
               const isCompleted = index < completedCount
               const isCurrent = index === completedCount && participant.status === "in progress"
               const completedAt = splits[exercise]
-              const startedAt = segmentStartFor(index)
+              const startedAt = getSegmentStart(participant, index)
               const durationLabel =
                 isCompleted && completedAt && startedAt
                   ? formatDuration(completedAt.getTime() - startedAt.getTime())
@@ -256,7 +246,7 @@ export default function ParticipantTracker({ participant }: ParticipantTrackerPr
                   {HYROX_EXERCISE_LABEL[currentExercise]} - {HYROX_EXERCISE_DISTANCE[currentExercise]}
                 </span>
                 <p className="font-manrope font-extrabold text-[56px] text-[#2D2D2D] leading-none">
-                  {formatDuration(now.getTime() - (segmentStartFor(completedCount)?.getTime() ?? now.getTime()))}
+                  {formatDuration(now.getTime() - (getSegmentStart(participant, completedCount)?.getTime() ?? now.getTime()))}
                 </p>
                 <div className="flex flex-col items-center gap-0">
                   <p className="text-sm text-[#8E9090]">Total elapsed:</p>
@@ -297,10 +287,7 @@ export default function ParticipantTracker({ participant }: ParticipantTrackerPr
                 <div className="flex flex-col items-center gap-0">
                   <p className="text-sm text-[#8E9090]">Total time:</p>
                   <p className="font-manrope font-extrabold text-[40px] text-[#2D2D2D]">
-                    {formatDuration(
-                      (splits[HYROX_EXERCISE_ORDER[HYROX_EXERCISE_ORDER.length - 1]]?.getTime() ?? 0) -
-                        (participant.actualStartTime?.getTime() ?? 0)
-                    )}
+                    {formatDuration(getTotalDurationMs(participant) ?? 0)}
                   </p>
                 </div>
               </div>
