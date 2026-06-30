@@ -1,0 +1,14 @@
+import Header from "@/components/Header"
+
+export default function EmailEditorLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode
+}>) {
+  return (
+    <div className="flex flex-col h-screen">
+      <Header />
+      <div className="flex flex-1 min-h-0">{children}</div>
+    </div>
+  )
+}
