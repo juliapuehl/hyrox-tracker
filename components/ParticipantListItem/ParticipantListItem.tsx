@@ -6,10 +6,12 @@ type ParticipantListItemProps = {
   status: ParticipantStatus
   /** Visually calls out the next "not started" participant in the queue, or the one currently selected for tracking. */
   highlighted?: boolean
+  /** When provided, replaces the status dot + status text with this string. */
+  secondaryLabel?: string
   onClick?: () => void
 }
 
-export default function ParticipantListItem({ name, status, highlighted = false, onClick }: ParticipantListItemProps) {
+export default function ParticipantListItem({ name, status, highlighted = false, secondaryLabel, onClick }: ParticipantListItemProps) {
   const isInProgress = status === "in progress"
   const isFinished = status === "finished"
   const isEmphasized = isInProgress || (status === "not started" && highlighted)
@@ -37,20 +39,26 @@ export default function ParticipantListItem({ name, status, highlighted = false,
         <p className="font-manrope font-semibold text-base text-black uppercase">{name}</p>
       </div>
 
-      <div className="flex items-center gap-4">
-        <span
-          className={`size-3 rounded-full ${
-            isFinished ? "bg-[#2E7566]" : isInProgress ? "bg-[#FEEB35]" : "bg-[#D2D3D3]"
-          }`}
-        />
-        <p
-          className={`font-manrope font-semibold text-xs whitespace-nowrap ${
-            isFinished ? "text-[#2E7566]" : isInProgress ? "text-[#2D2D2D]" : "text-[#8E9090]"
-          }`}
-        >
-          {status.toUpperCase()}
+      {secondaryLabel !== undefined ? (
+        <p className="font-manrope font-semibold text-xs whitespace-nowrap text-[#8E9090]">
+          {secondaryLabel}
         </p>
-      </div>
+      ) : (
+        <div className="flex items-center gap-4">
+          <span
+            className={`size-3 rounded-full ${
+              isFinished ? "bg-[#2E7566]" : isInProgress ? "bg-[#FEEB35]" : "bg-[#D2D3D3]"
+            }`}
+          />
+          <p
+            className={`font-manrope font-semibold text-xs whitespace-nowrap ${
+              isFinished ? "text-[#2E7566]" : isInProgress ? "text-[#2D2D2D]" : "text-[#8E9090]"
+            }`}
+          >
+            {status.toUpperCase()}
+          </p>
+        </div>
+      )}
     </button>
   )
 }

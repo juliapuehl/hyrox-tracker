@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
-import { BarChart3, Clock, LogIn, LogOut } from "lucide-react";
+import { BarChart3, Clock, LogIn, LogOut, Mail } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth-context";
 
@@ -69,6 +69,13 @@ export default function Header() {
             >
               <BarChart3 size={18} />
               Results Overview
+            </Link>
+            <Link
+              href="/emailEditor"
+              className="flex items-center gap-1.5 rounded-lg bg-[#FFFACE] px-4 py-2 text-[12.8px] font-semibold text-[#2D2D2D]"
+            >
+              <Mail size={18} />
+              Email Editor
             </Link>
           </nav>
         </div>

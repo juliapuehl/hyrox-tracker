@@ -50,7 +50,8 @@ export default function TimeTrackerPage() {
   return (
     <>
       <ParticipantsSidebar
-        participants={participants}
+        participants={participants.filter((p) => p.status !== "finished")}
+        statsParticipants={participants}
         isLoading={isLoadingParticipants}
         canAddParticipant={!!user}
         selectedParticipantId={selectedParticipantId}
