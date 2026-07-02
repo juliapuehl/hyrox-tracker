@@ -65,14 +65,14 @@ export default function Header() {
             </Link>
             <Link
               href="/resultsOverview"
-              className="flex items-center gap-1.5 rounded-lg bg-[#FFFACE] px-4 py-2 text-[12.8px] font-semibold text-[#2D2D2D]"
+              className="flex items-center gap-1.5 rounded-lg bg-[#FFFACE] px-4 py-2 text-[12.8px] font-semibold text-[#2D2D2D] whitespace-nowrap"
             >
               <BarChart3 size={18} />
               Results Overview
             </Link>
             <Link
               href="/emailEditor"
-              className="flex items-center gap-1.5 rounded-lg bg-[#FFFACE] px-4 py-2 text-[12.8px] font-semibold text-[#2D2D2D]"
+              className="flex items-center gap-1.5 rounded-lg bg-[#FFFACE] px-4 py-2 text-[12.8px] font-semibold text-[#2D2D2D] whitespace-nowrap"
             >
               <Mail size={18} />
               Email Editor
