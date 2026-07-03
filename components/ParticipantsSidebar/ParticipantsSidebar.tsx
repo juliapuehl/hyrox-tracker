@@ -1,12 +1,14 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Plus, Trash2 } from "lucide-react"
+import { deleteDoc, deleteField, doc, updateDoc } from "firebase/firestore"
 
 // components
 import AddParticipantModal from "@/components/AddParticipantModal"
 import DeleteAllParticipantsModal from "@/components/DeleteAllParticipantsModal"
 import ParticipantListItem from "@/components/ParticipantListItem"
+import { db } from "@/lib/firebase"
 import type { Participant } from "@/lib/types"
 
 type ParticipantStatProps = {
@@ -38,6 +40,8 @@ type ParticipantsSidebarProps = {
   getSecondaryLabel?: (participant: Participant) => string
   /** Hide the stats footer (not started / in progress / finished counts). Defaults to true. */
   showStats?: boolean
+  /** Double-click a row to reveal delete/reset icons for that participant. Defaults to false — opt in per page. */
+  enableRowActions?: boolean
 }
 
 export default function ParticipantsSidebar({
@@ -49,14 +53,57 @@ export default function ParticipantsSidebar({
   onSelectParticipant,
   getSecondaryLabel,
   showStats = true,
+  enableRowActions = false,
 }: ParticipantsSidebarProps) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
   const [isDeleteAllModalOpen, setIsDeleteAllModalOpen] = useState(false)
+  const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [pendingAction, setPendingAction] = useState<{ type: "delete" | "reset"; participant: Participant } | null>(null)
 
   const statsSource = statsParticipants ?? participants
   const notStarted = statsSource.filter((participant) => participant.status === "not started").length
   const inProgress = statsSource.filter((participant) => participant.status === "in progress").length
   const finished = statsSource.filter((participant) => participant.status === "finished").length
+
+  useEffect(() => {
+    if (!pendingAction) return
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setPendingAction(null)
+    }
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [pendingAction])
+
+  function requestDelete(participant: Participant) {
+    setEditingParticipantId(null)
+    setPendingAction({ type: "delete", participant })
+  }
+
+  function requestReset(participant: Participant) {
+    setEditingParticipantId(null)
+    setPendingAction({ type: "reset", participant })
+  }
+
+  async function handleConfirmPendingAction() {
+    if (!pendingAction) return
+    const { type, participant } = pendingAction
+    setActionError(null)
+    try {
+      if (type === "delete") {
+        await deleteDoc(doc(db, "participants", participant.id))
+      } else {
+        await updateDoc(doc(db, "participants", participant.id), {
+          status: "not started",
+          splits: {},
+          actualStartTime: deleteField(),
+        })
+      }
+    } catch {
+      setActionError(`Could not ${type} participant. Please try again.`)
+    }
+    setPendingAction(null)
+  }
 
   return (
     <aside className="w-[408px] border-r border-[#D2D3D3] bg-white px-12 py-8 flex flex-col min-h-0">
@@ -84,6 +131,8 @@ export default function ParticipantsSidebar({
         </div>
       </div>
 
+      {actionError && <p className="text-sm text-red-600 pb-3 shrink-0">{actionError}</p>}
+
       <div className="flex-1 min-h-0 flex flex-col gap-3 pr-1 overflow-y-auto">
         {isLoading ? (
           <div className="flex flex-col gap-3" aria-label="Loading participants">
@@ -102,6 +151,12 @@ export default function ParticipantsSidebar({
               highlighted={participant.id === selectedParticipantId}
               secondaryLabel={getSecondaryLabel?.(participant)}
               onClick={() => onSelectParticipant?.(participant)}
+              isEditing={enableRowActions && editingParticipantId === participant.id}
+              onEnterEditMode={enableRowActions ? () => setEditingParticipantId(participant.id) : undefined}
+              onExitEditMode={enableRowActions ? () => setEditingParticipantId(null) : undefined}
+              canDelete={canAddParticipant}
+              onDelete={enableRowActions ? () => requestDelete(participant) : undefined}
+              onReset={enableRowActions ? () => requestReset(participant) : undefined}
             />
           ))
         )}
@@ -120,6 +175,46 @@ export default function ParticipantsSidebar({
 
       <AddParticipantModal open={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} />
       <DeleteAllParticipantsModal open={isDeleteAllModalOpen} onClose={() => setIsDeleteAllModalOpen(false)} />
+
+      {pendingAction && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          onClick={() => setPendingAction(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="participant-action-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl border border-[#D2D3D3] bg-white px-8 py-8"
+          >
+            <p id="participant-action-title" className="font-manrope font-semibold text-2xl text-[#57595A] pb-2">
+              {pendingAction.type === "delete" ? "Delete Participant" : "Reset Participant"}
+            </p>
+            <p className="text-sm text-[#8E9090] pb-6">
+              {pendingAction.type === "delete"
+                ? `Permanently remove ${pendingAction.participant.name}? This cannot be undone.`
+                : `Reset ${pendingAction.participant.name}'s progress? This clears all recorded split times.`}
+            </p>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setPendingAction(null)}
+                className="flex-1 rounded-lg border border-[#D2D3D3] px-4 py-2 font-manrope font-semibold text-[#2D2D2D]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmPendingAction}
+                className="flex-1 rounded-lg border border-[#E8B4B4] bg-[#F9E4E4] px-4 py-2 font-manrope font-semibold text-[#8E3B3B]"
+              >
+                {pendingAction.type === "delete" ? "Delete" : "Reset"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </aside>
   )
 }

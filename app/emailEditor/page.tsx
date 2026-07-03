@@ -53,6 +53,7 @@ export default function EmailEditorPage() {
         canAddParticipant={!!user}
         showStats={false}
         getSecondaryLabel={(p) => formatStartTime(p.startTime)}
+        enableRowActions
       />
       <EmailEditor participants={participants} />
     </>

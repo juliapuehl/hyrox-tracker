@@ -2,9 +2,8 @@
 
 import { useState } from "react"
 import { ChevronDown, ChevronUp, Users } from "lucide-react"
-import type { HyroxExercises, Participant } from "@/lib/types"
-import { HYROX_EXERCISE_ORDER, HYROX_EXERCISE_LABEL } from "@/lib/hyroxExercises"
-import { formatDuration } from "@/lib/formatDuration"
+import type { Participant } from "@/lib/types"
+import { DEFAULT_RESULTS_SUBJECT, DEFAULT_RESULTS_BODY, formatResults, sendResultsEmails } from "@/lib/resultsEmail"
 
 type EmailEditorProps = {
   participants: Participant[]
@@ -24,20 +23,6 @@ We look forward to seeing you!
 Best regards,
 The Hyrox Team`
 
-const DEFAULT_RESULTS_SUBJECT = "Your Hyrox Results"
-const DEFAULT_RESULTS_BODY = `Hi {{name}},
-
-Congratulations on finishing the Hyrox Competition! Here are your split times:
-
-{{splits}}
-
-Total Time: {{totalTime}}
-
-Great job out there!
-
-Best regards,
-The Hyrox Team`
-
 function formatStartTime(date: Date): string {
   return date.toLocaleString("de-CH", {
     weekday: "long",
@@ -47,27 +32,6 @@ function formatStartTime(date: Date): string {
     hour: "2-digit",
     minute: "2-digit",
   })
-}
-
-function formatResults(participant: Participant): { splits: string; totalTime: string } {
-  const startDate = participant.actualStartTime ?? null
-  let totalMs = 0
-
-  const lines = HYROX_EXERCISE_ORDER.map((exercise, index) => {
-    const completedAt = participant.splits?.[exercise] ?? null
-    const prevKey = index > 0 ? HYROX_EXERCISE_ORDER[index - 1] : null
-    const startedAt = index === 0 ? startDate : prevKey ? participant.splits?.[prevKey] ?? null : null
-
-    const durationMs = completedAt && startedAt ? completedAt.getTime() - startedAt.getTime() : null
-    if (durationMs !== null) totalMs += durationMs
-
-    const isRun = exercise.startsWith("Run")
-    const label = isRun ? `Run ${Math.ceil((index + 1) / 2)}` : HYROX_EXERCISE_LABEL[exercise]
-
-    return `${label}: ${durationMs !== null ? formatDuration(durationMs) : "—"}`
-  })
-
-  return { splits: lines.join("\n"), totalTime: totalMs > 0 ? formatDuration(totalMs) : "—" }
 }
 
 export default function EmailEditor({ participants }: EmailEditorProps) {
@@ -104,42 +68,29 @@ export default function EmailEditor({ participants }: EmailEditorProps) {
     setResult(null)
 
     try {
-      const endpoint = templateType === "startTime" ? "/api/send-start-emails" : "/api/send-results-emails"
-      const payloadParticipants =
-        templateType === "startTime"
-          ? recipients.map((p) => ({
+      if (templateType === "startTime") {
+        const res = await fetch("/api/send-start-emails", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            subject,
+            body,
+            participants: recipients.map((p) => ({
               name: p.name,
               email: p.email,
               startTime: formatStartTime(p.startTime),
-            }))
-          : recipients.map((p) => ({
-              name: p.name,
-              email: p.email,
-              ...formatResults(p),
-              actualStartTime: p.actualStartTime?.toISOString(),
-              pdfSplits: p.splits
-                ? (Object.fromEntries(
-                    Object.entries(p.splits).map(([exercise, date]) => [exercise, date.toISOString()])
-                  ) as Partial<Record<HyroxExercises, string>>)
-                : undefined,
-            }))
+            })),
+          }),
+        })
 
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          subject,
-          body,
-          participants: payloadParticipants,
-        }),
-      })
-
-      const data = await res.json()
-
-      if (!res.ok) {
-        setError(data.error ?? "Failed to send emails. Please try again.")
+        const data = await res.json()
+        if (!res.ok) {
+          setError(data.error ?? "Failed to send emails. Please try again.")
+        } else {
+          setResult({ sent: data.sent, failed: data.failed })
+        }
       } else {
-        setResult({ sent: data.sent, failed: data.failed })
+        setResult(await sendResultsEmails(recipients, subject, body))
       }
     } catch {
       setError("Failed to send emails. Please try again.")
