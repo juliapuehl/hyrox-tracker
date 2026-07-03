@@ -375,7 +375,9 @@ export default function ParticipantTracker({
                   className="flex-1 rounded-lg bg-[#FEEB35] py-4 flex items-center justify-center gap-1.5"
                 >
                   <span className="font-semibold text-black">
-                    {nextExercise ? HYROX_EXERCISE_LABEL[nextExercise] : "Finish"}
+                    {nextExercise
+                      ? HYROX_EXERCISE_LABEL[nextExercise]
+                      : "Finish"}
                   </span>
                   <SkipForward size={18} />
                 </button>
@@ -390,7 +392,7 @@ export default function ParticipantTracker({
                   <CheckCircle2 size={24} className="text-[#558C80]" />
                 </div>
                 <p className="font-manrope font-semibold text-2xl text-[#57595A]">
-                  Finished!
+                  Finished! 🎉
                 </p>
                 <div className="flex flex-col items-center gap-0">
                   <p className="text-sm text-[#8E9090]">Total time:</p>
