@@ -9,7 +9,7 @@ type StatCardProps = {
 
 export default function StatCard({ label, value, icon, iconBg }: StatCardProps) {
   return (
-    <div className="flex flex-col gap-6 w-[311px] shrink-0 rounded-2xl border border-[#D2D3D3] px-8 py-6 shadow-[1px_1px_2px_0px_rgba(0,0,0,0.45)]">
+    <div className="flex flex-col gap-6 flex-1 min-w-0 rounded-2xl border border-[#D2D3D3] px-8 py-6 shadow-[1px_1px_2px_0px_rgba(0,0,0,0.45)]">
       <div className="flex items-center justify-between w-full">
         <p className="font-manrope font-bold text-base uppercase text-[#8E9090]">{label}</p>
         <div className={`flex items-center justify-center p-1.5 rounded-md ${iconBg}`}>{icon}</div>

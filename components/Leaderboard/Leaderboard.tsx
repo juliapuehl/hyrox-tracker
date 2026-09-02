@@ -55,10 +55,7 @@ export default function Leaderboard({ participants, isLoading = false }: Leaderb
   const ranked = rankParticipants(participants)
 
   return (
-    <div
-      onWheel={(e) => e.stopPropagation()}
-      className="bg-white rounded-2xl shadow-[2px_2px_4px_0px_rgba(0,0,0,0.25)] flex-1 min-h-0 flex flex-col overflow-hidden"
-    >
+    <div className="bg-white rounded-2xl shadow-[2px_2px_4px_0px_rgba(0,0,0,0.25)] flex-1 min-h-0 flex flex-col overflow-hidden">
       <div className="flex items-center gap-4 px-16 py-10 shrink-0">
         <Award size={24} className="text-[#57595A]" />
         <p className="font-manrope font-bold text-lg uppercase text-[#57595A]">Leaderboard</p>
