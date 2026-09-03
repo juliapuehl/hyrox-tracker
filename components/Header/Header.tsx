@@ -2,15 +2,22 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { BarChart3, Calendar, Clock, LogIn, LogOut, Mail } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth-context";
 
+function navLinkClass(active: boolean): string {
+  return `flex items-center gap-0 md:gap-1.5 rounded-lg px-2.5 md:px-4 py-2 text-[12.8px] font-semibold whitespace-nowrap ${
+    active ? "bg-[#FEEB35] text-black" : "bg-[#FFFACE] text-[#2D2D2D]"
+  }`;
+}
+
 export default function Header() {
   const { user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   async function handleLogout() {
     await signOut(auth);
@@ -58,32 +65,36 @@ export default function Header() {
           <nav className="flex items-center gap-2">
             <Link
               href="/timeTracker"
-              className="flex items-center gap-1.5 rounded-lg bg-[#FEEB35] px-4 py-2 text-[12.8px] font-semibold text-black"
+              aria-label="Tracker"
+              className={navLinkClass(pathname?.startsWith("/timeTracker") ?? false)}
             >
               <Clock size={18} />
-              Tracker
+              <span className="hidden md:inline">Tracker</span>
             </Link>
             <Link
               href="/resultsOverview"
-              className="flex items-center gap-1.5 rounded-lg bg-[#FFFACE] px-4 py-2 text-[12.8px] font-semibold text-[#2D2D2D] whitespace-nowrap"
+              aria-label="Results Overview"
+              className={navLinkClass(pathname?.startsWith("/resultsOverview") ?? false)}
             >
               <BarChart3 size={18} />
-              Results Overview
+              <span className="hidden md:inline">Results Overview</span>
             </Link>
             <Link
               href="/emailEditor"
-              className="flex items-center gap-1.5 rounded-lg bg-[#FFFACE] px-4 py-2 text-[12.8px] font-semibold text-[#2D2D2D] whitespace-nowrap"
+              aria-label="Email Editor"
+              className={navLinkClass(pathname?.startsWith("/emailEditor") ?? false)}
             >
               <Mail size={18} />
-              Email Editor
+              <span className="hidden md:inline">Email Editor</span>
             </Link>
             {user && (
               <Link
                 href="/competitions"
-                className="flex items-center gap-1.5 rounded-lg bg-[#FFFACE] px-4 py-2 text-[12.8px] font-semibold text-[#2D2D2D] whitespace-nowrap"
+                aria-label="Competitions"
+                className={navLinkClass(pathname?.startsWith("/competitions") ?? false)}
               >
                 <Calendar size={18} />
-                Competitions
+                <span className="hidden md:inline">Competitions</span>
               </Link>
             )}
           </nav>

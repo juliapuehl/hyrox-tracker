@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import {
+  collection,
+  onSnapshot,
+  orderBy,
+  query,
+  where,
+} from "firebase/firestore";
 import { Award, Users, Zap } from "lucide-react";
 
 // components
@@ -15,7 +21,8 @@ import { mapCompetitionEntryDoc } from "@/lib/participantMapping";
 import type { Participant } from "@/lib/types";
 
 export default function ResultsOverviewPage() {
-  const { activeCompetitionId, isLoading: isLoadingActiveCompetition } = useActiveCompetitionId();
+  const { activeCompetitionId, isLoading: isLoadingActiveCompetition } =
+    useActiveCompetitionId();
   const [rawParticipants, setRawParticipants] = useState<Participant[]>([]);
   const [isLoadingParticipants, setIsLoadingParticipants] = useState(true);
 
@@ -33,7 +40,9 @@ export default function ResultsOverviewPage() {
   }, [activeCompetitionId]);
 
   const participants = activeCompetitionId ? rawParticipants : [];
-  const isLoading = isLoadingActiveCompetition || (!!activeCompetitionId && isLoadingParticipants);
+  const isLoading =
+    isLoadingActiveCompetition ||
+    (!!activeCompetitionId && isLoadingParticipants);
 
   const inProgressCount = participants.filter(
     (participant) => participant.status === "in progress",
@@ -50,19 +59,7 @@ export default function ResultsOverviewPage() {
   return (
     <main className="flex-1 min-h-0 overflow-y-auto bg-[#F6F6F6]">
       <div className="h-full flex flex-col gap-4 px-12 py-16">
-        <div className="flex flex-col gap-2 pb-8 shrink-0">
-          <p className="font-manrope font-bold text-[40px] text-[#57595A] leading-none">
-            Results Overview
-          </p>
-          <p className="text-lg text-[#57595A]">
-            Performance metrics and athlete comparisons
-          </p>
-        </div>
-
-        <Leaderboard
-          participants={participants}
-          isLoading={isLoading}
-        />
+        <Leaderboard participants={participants} isLoading={isLoading} />
       </div>
 
       <div className="px-12 pb-16">
