@@ -2,7 +2,19 @@
 
 import { useEffect, useState } from "react"
 import { X } from "lucide-react"
-import { addDoc, collection, Timestamp } from "firebase/firestore"
+import {
+  addDoc,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  where,
+} from "firebase/firestore"
 import { db } from "@/lib/firebase"
 
 function nowForInput() {
@@ -14,9 +26,11 @@ function nowForInput() {
 type AddParticipantModalProps = {
   open: boolean
   onClose: () => void
+  /** The competition this participant is registered into. */
+  activeCompetitionId: string | null
 }
 
-export default function AddParticipantModal({ open, onClose }: AddParticipantModalProps) {
+export default function AddParticipantModal({ open, onClose, activeCompetitionId }: AddParticipantModalProps) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [startTime, setStartTime] = useState(nowForInput())
@@ -45,14 +59,62 @@ export default function AddParticipantModal({ open, onClose }: AddParticipantMod
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+
+    if (!activeCompetitionId) {
+      setError("No active competition. Create and activate one on the Competitions page first.")
+      return
+    }
+
     setSubmitting(true)
     try {
-      await addDoc(collection(db, "participants"), {
+      const normalizedEmail = email.trim().toLowerCase()
+
+      // Reuse an existing identity if this person has competed before, so their history stays
+      // linked to one participants/{personId} doc across every competition.
+      const existingIdentitySnapshot = await getDocs(
+        query(collection(db, "participants"), where("emailLower", "==", normalizedEmail), limit(1))
+      )
+
+      let personId: string
+      if (!existingIdentitySnapshot.empty) {
+        const existingIdentity = existingIdentitySnapshot.docs[0]
+        personId = existingIdentity.id
+        await setDoc(existingIdentity.ref, { name, email, emailLower: normalizedEmail }, { merge: true })
+      } else {
+        const identityRef = await addDoc(collection(db, "participants"), {
+          name,
+          email,
+          emailLower: normalizedEmail,
+          createdAt: serverTimestamp(),
+        })
+        personId = identityRef.id
+      }
+
+      const entryRef = doc(db, "competitionEntries", `${personId}_${activeCompetitionId}`)
+      const existingEntry = await getDoc(entryRef)
+      if (existingEntry.exists()) {
+        setError(`${name || "This participant"} is already registered for this competition.`)
+        return
+      }
+
+      const competitionSnapshot = await getDoc(doc(db, "competitions", activeCompetitionId))
+      if (!competitionSnapshot.exists()) {
+        setError("The active competition could not be found. Please try again.")
+        return
+      }
+      const competitionData = competitionSnapshot.data()
+
+      await setDoc(entryRef, {
+        personId,
+        competitionId: activeCompetitionId,
         name,
         email,
+        competitionName: competitionData.name,
+        competitionDate: competitionData.date,
         startTime: Timestamp.fromDate(new Date(startTime)),
         status: "not started",
       })
+
       resetAndClose()
     } catch {
       setError("Could not save this participant. Please try again.")

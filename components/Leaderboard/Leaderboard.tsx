@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { Award, ChevronDown, ChevronUp } from "lucide-react"
 import { formatDuration } from "@/lib/formatDuration"
 import { HYROX_EXERCISE_DISTANCE, HYROX_EXERCISE_LABEL } from "@/lib/hyroxExercises"
@@ -98,7 +99,13 @@ export default function Leaderboard({ participants, isLoading = false }: Leaderb
                     >
                       {rank}
                     </span>
-                    <p className="font-manrope font-semibold text-base text-black uppercase">{participant.name}</p>
+                    <Link
+                      href={`/resultsOverview/history/${participant.personId}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="font-manrope font-semibold text-base text-black uppercase hover:underline"
+                    >
+                      {participant.name}
+                    </Link>
                   </div>
 
                   <div className="flex flex-1 items-center justify-end gap-4 px-2 min-w-0">

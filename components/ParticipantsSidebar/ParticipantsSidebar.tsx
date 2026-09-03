@@ -34,6 +34,8 @@ type ParticipantsSidebarProps = {
   statsParticipants?: Participant[]
   isLoading?: boolean
   canAddParticipant?: boolean
+  /** The competition new participants get added to / "Delete All" is scoped to. */
+  activeCompetitionId?: string | null
   selectedParticipantId?: string | null
   onSelectParticipant?: (participant: Participant) => void
   /** When provided, each list item shows this string instead of the status dot + label. */
@@ -49,6 +51,7 @@ export default function ParticipantsSidebar({
   statsParticipants,
   isLoading = false,
   canAddParticipant = false,
+  activeCompetitionId = null,
   selectedParticipantId = null,
   onSelectParticipant,
   getSecondaryLabel,
@@ -91,9 +94,9 @@ export default function ParticipantsSidebar({
     setActionError(null)
     try {
       if (type === "delete") {
-        await deleteDoc(doc(db, "participants", participant.id))
+        await deleteDoc(doc(db, "competitionEntries", participant.id))
       } else {
-        await updateDoc(doc(db, "participants", participant.id), {
+        await updateDoc(doc(db, "competitionEntries", participant.id), {
           status: "not started",
           splits: {},
           actualStartTime: deleteField(),
@@ -173,8 +176,16 @@ export default function ParticipantsSidebar({
         </div>
       )}
 
-      <AddParticipantModal open={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} />
-      <DeleteAllParticipantsModal open={isDeleteAllModalOpen} onClose={() => setIsDeleteAllModalOpen(false)} />
+      <AddParticipantModal
+        open={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        activeCompetitionId={activeCompetitionId}
+      />
+      <DeleteAllParticipantsModal
+        open={isDeleteAllModalOpen}
+        onClose={() => setIsDeleteAllModalOpen(false)}
+        activeCompetitionId={activeCompetitionId}
+      />
 
       {pendingAction && (
         <div
@@ -193,8 +204,8 @@ export default function ParticipantsSidebar({
             </p>
             <p className="text-sm text-[#8E9090] pb-6">
               {pendingAction.type === "delete"
-                ? `Permanently remove ${pendingAction.participant.name}? This cannot be undone.`
-                : `Reset ${pendingAction.participant.name}'s progress? This clears all recorded split times.`}
+                ? `Remove ${pendingAction.participant.name} from this competition? Their results from other competitions are kept. This cannot be undone.`
+                : `Reset ${pendingAction.participant.name}'s progress in this competition? This clears all recorded split times.`}
             </p>
             <div className="flex items-center gap-3">
               <button

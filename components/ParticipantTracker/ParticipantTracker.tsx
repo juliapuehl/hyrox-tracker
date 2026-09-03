@@ -100,7 +100,7 @@ export default function ParticipantTracker({
     (completedCount / HYROX_EXERCISE_ORDER.length) * 100,
   );
 
-  const participantRef = doc(db, "participants", participant.id);
+  const participantRef = doc(db, "competitionEntries", participant.id);
 
   // Scheduled client-side so it survives switching to a different participant in the sidebar;
   // re-checks Firestore right before sending in case the finish was undone in the meantime.
@@ -435,8 +435,8 @@ export default function ParticipantTracker({
               Reset Participant
             </p>
             <p className="text-sm text-[#8E9090] pb-6">
-              Reset {participant.name}&apos;s progress? This clears all recorded
-              split times.
+              Reset {participant.name}&apos;s progress in this competition?
+              This clears all recorded split times.
             </p>
             <div className="flex items-center gap-3">
               <button

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { Award, Users, Zap } from "lucide-react";
 
 // components
@@ -10,41 +10,30 @@ import StatCard from "@/components/StatCard";
 import { db } from "@/lib/firebase";
 import { formatDuration } from "@/lib/formatDuration";
 import { getTotalDurationMs } from "@/lib/results";
-import type { HyroxExercises, Participant } from "@/lib/types";
+import { useActiveCompetitionId } from "@/lib/activeCompetition";
+import { mapCompetitionEntryDoc } from "@/lib/participantMapping";
+import type { Participant } from "@/lib/types";
 
 export default function ResultsOverviewPage() {
-  const [participants, setParticipants] = useState<Participant[]>([]);
+  const { activeCompetitionId, isLoading: isLoadingActiveCompetition } = useActiveCompetitionId();
+  const [rawParticipants, setRawParticipants] = useState<Participant[]>([]);
   const [isLoadingParticipants, setIsLoadingParticipants] = useState(true);
 
   useEffect(() => {
+    if (!activeCompetitionId) return;
     const participantsQuery = query(
-      collection(db, "participants"),
+      collection(db, "competitionEntries"),
+      where("competitionId", "==", activeCompetitionId),
       orderBy("startTime"),
     );
     return onSnapshot(participantsQuery, (snapshot) => {
-      setParticipants(
-        snapshot.docs.map((doc) => {
-          const data = doc.data();
-          return {
-            id: doc.id,
-            name: data.name,
-            email: data.email,
-            startTime: data.startTime.toDate(),
-            status: data.status,
-            actualStartTime: data.actualStartTime?.toDate(),
-            splits: data.splits
-              ? (Object.fromEntries(
-                  Object.entries(
-                    data.splits as Record<string, { toDate: () => Date }>,
-                  ).map(([exercise, value]) => [exercise, value.toDate()]),
-                ) as Partial<Record<HyroxExercises, Date>>)
-              : undefined,
-          };
-        }),
-      );
+      setRawParticipants(snapshot.docs.map(mapCompetitionEntryDoc));
       setIsLoadingParticipants(false);
     });
-  }, []);
+  }, [activeCompetitionId]);
+
+  const participants = activeCompetitionId ? rawParticipants : [];
+  const isLoading = isLoadingActiveCompetition || (!!activeCompetitionId && isLoadingParticipants);
 
   const inProgressCount = participants.filter(
     (participant) => participant.status === "in progress",
@@ -72,7 +61,7 @@ export default function ResultsOverviewPage() {
 
         <Leaderboard
           participants={participants}
-          isLoading={isLoadingParticipants}
+          isLoading={isLoading}
         />
       </div>
 

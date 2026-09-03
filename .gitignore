@@ -33,6 +33,10 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# firebase admin credentials / migration script output — never commit these
+serviceAccountKey*.json
+scripts/migration-backup-*.json
+
 # vercel
 .vercel
 

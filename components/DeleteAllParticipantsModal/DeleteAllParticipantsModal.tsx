@@ -2,15 +2,21 @@
 
 import { useEffect, useState } from "react"
 import { Trash2, X } from "lucide-react"
-import { collection, deleteDoc, getDocs } from "firebase/firestore"
+import { collection, deleteDoc, getDocs, query, where } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 
 type DeleteAllParticipantsModalProps = {
   open: boolean
   onClose: () => void
+  /** Only this competition's entries are deleted — other competitions' history is untouched. */
+  activeCompetitionId: string | null
 }
 
-export default function DeleteAllParticipantsModal({ open, onClose }: DeleteAllParticipantsModalProps) {
+export default function DeleteAllParticipantsModal({
+  open,
+  onClose,
+  activeCompetitionId,
+}: DeleteAllParticipantsModalProps) {
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -26,10 +32,16 @@ export default function DeleteAllParticipantsModal({ open, onClose }: DeleteAllP
   if (!open) return null
 
   async function handleDeleteAll() {
+    if (!activeCompetitionId) {
+      setError("No active competition.")
+      return
+    }
     setDeleting(true)
     setError(null)
     try {
-      const snapshot = await getDocs(collection(db, "participants"))
+      const snapshot = await getDocs(
+        query(collection(db, "competitionEntries"), where("competitionId", "==", activeCompetitionId))
+      )
       await Promise.all(snapshot.docs.map((doc) => deleteDoc(doc.ref)))
       onClose()
     } catch {
@@ -66,7 +78,8 @@ export default function DeleteAllParticipantsModal({ open, onClose }: DeleteAllP
         </div>
 
         <p className="text-sm text-[#57595A] pb-6">
-          This will permanently remove all participants from the database. This action cannot be undone.
+          This will permanently remove all participants from this competition. Their results from
+          other competitions are kept. This action cannot be undone.
         </p>
 
         {error && <p className="text-sm text-red-600 pb-4">{error}</p>}

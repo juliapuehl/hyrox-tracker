@@ -2,19 +2,46 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // There is exactly one admin account for this app (jcpuehl@gmail.com).
-    // Results are publicly readable; only the admin can add or edit participants.
     function isAdmin() {
       return request.auth != null && request.auth.uid == "9uniAS5xkQZ8cv6yxO58P76hoZw2";
     }
 
-    match /participants/{participantId} {
+    function activeCompetitionId() {
+      return get(/databases/$(database)/documents/appState/activeCompetition).data.competitionId;
+    }
+
+    // Identity only (name/email) — shared across all of a person's competitions.
+    // Publicly readable (feeds the public per-person history page); admin-only to write.
+    match /participants/{personId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Competition metadata (name/date). Admin-only end to end.
+    match /competitions/{competitionId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Singleton "which competition is live" pointer. Publicly readable so the unauthenticated
+    // tracker/leaderboard/email-editor pages know which competitionId to query; admin-only to change.
+    match /appState/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // One entry per person per competition. Publicly readable (leaderboard, history).
+    // Creating/deleting an entry is admin-only, matching today's admin-only add/delete-participant.
+    // Anyone can update status/splits/actualStartTime without logging in, since race-day volunteers
+    // won't all be signed into the one admin account — but only on the CURRENTLY ACTIVE competition's
+    // entries, so a past event's results can't be rewritten once it's over.
+    match /competitionEntries/{entryId} {
       allow read: if true;
       allow create, delete: if isAdmin();
-      // Anyone can record live race tracking (status/splits/actualStartTime) without logging in,
-      // since race-day volunteers won't all be signed into the one admin account. Editing a
-      // participant's name/email/scheduled startTime stays admin-only.
       allow update: if isAdmin()
-        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "splits", "actualStartTime"]);
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "splits", "actualStartTime"])
+          && resource.data.competitionId == activeCompetitionId()
+        );
     }
   }
 }
