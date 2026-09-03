@@ -39,7 +39,7 @@ type ParticipantTrackerProps = {
 };
 
 // Gives volunteers a window to correct a mis-tap (Undo) before the results email goes out.
-const RESULTS_EMAIL_DELAY_MS = 2 * 60 * 1000;
+const RESULTS_EMAIL_DELAY_MS = 30 * 1000;
 
 function statusStyles(status: ParticipantStatus) {
   if (status === "finished")
@@ -66,8 +66,10 @@ export default function ParticipantTracker({
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const currentRowRef = useRef<HTMLDivElement | null>(null);
   const splitsListRef = useRef<HTMLDivElement | null>(null);
-  const pendingResultsEmailRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
+  // Keyed by participant (competitionEntries doc) id so two participants finishing within the
+  // delay window on the same device don't cancel each other's pending email.
+  const pendingResultsEmailsRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map(),
   );
 
   useEffect(() => {
@@ -104,32 +106,38 @@ export default function ParticipantTracker({
 
   // Scheduled client-side so it survives switching to a different participant in the sidebar;
   // re-checks Firestore right before sending in case the finish was undone in the meantime.
+  // Keyed by participant id so finishing a different participant within the delay window
+  // doesn't cancel this one's pending email.
   function scheduleResultsEmail(
     finalSplits: Partial<Record<HyroxExercises, Date>>,
   ) {
-    if (pendingResultsEmailRef.current)
-      clearTimeout(pendingResultsEmailRef.current);
-    pendingResultsEmailRef.current = setTimeout(async () => {
-      pendingResultsEmailRef.current = null;
-      const snapshot = await getDoc(participantRef);
-      if (!snapshot.exists() || snapshot.data().status !== "finished") return;
-      try {
-        await sendResultsEmails(
-          [
-            {
-              name: participant.name,
-              email: participant.email,
-              actualStartTime: participant.actualStartTime,
-              splits: finalSplits,
-            },
-          ],
-          DEFAULT_RESULTS_SUBJECT,
-          DEFAULT_RESULTS_BODY,
-        );
-      } catch {
-        // Best-effort: the admin can still resend from the Email Editor's Results tab.
-      }
-    }, RESULTS_EMAIL_DELAY_MS);
+    const pending = pendingResultsEmailsRef.current;
+    const existing = pending.get(participant.id);
+    if (existing) clearTimeout(existing);
+    pending.set(
+      participant.id,
+      setTimeout(async () => {
+        pending.delete(participant.id);
+        const snapshot = await getDoc(participantRef);
+        if (!snapshot.exists() || snapshot.data().status !== "finished") return;
+        try {
+          await sendResultsEmails(
+            [
+              {
+                name: participant.name,
+                email: participant.email,
+                actualStartTime: participant.actualStartTime,
+                splits: finalSplits,
+              },
+            ],
+            DEFAULT_RESULTS_SUBJECT,
+            DEFAULT_RESULTS_BODY,
+          );
+        } catch {
+          // Best-effort: the admin can still resend from the Email Editor's Results tab.
+        }
+      }, RESULTS_EMAIL_DELAY_MS),
+    );
   }
 
   async function handleStart() {
@@ -171,9 +179,12 @@ export default function ParticipantTracker({
         splits: toFirestoreSplits(remainingSplits),
         ...(participant.status === "finished" ? { status: "in progress" } : {}),
       });
-      if (participant.status === "finished" && pendingResultsEmailRef.current) {
-        clearTimeout(pendingResultsEmailRef.current);
-        pendingResultsEmailRef.current = null;
+      if (participant.status === "finished") {
+        const pending = pendingResultsEmailsRef.current.get(participant.id);
+        if (pending) {
+          clearTimeout(pending);
+          pendingResultsEmailsRef.current.delete(participant.id);
+        }
       }
     } catch {
       setError("Could not undo the last split. Please try again.");
