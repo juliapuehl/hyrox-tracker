@@ -15,7 +15,7 @@ function formatDate(date: Date): string {
 }
 
 export default function CompetitionsPage() {
-  const { user } = useAuth()
+  const { isAdmin } = useAuth()
   const { activeCompetitionId } = useActiveCompetitionId()
   const [competitions, setCompetitions] = useState<Competition[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -23,7 +23,7 @@ export default function CompetitionsPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!user) return
+    if (!isAdmin) return
     return onSnapshot(collection(db, "competitions"), (snapshot) => {
       const mapped = snapshot.docs.map((doc) => {
         const data = doc.data()
@@ -38,7 +38,7 @@ export default function CompetitionsPage() {
       setCompetitions(mapped)
       setIsLoading(false)
     })
-  }, [user])
+  }, [isAdmin])
 
   async function handleSetActive(competitionId: string) {
     setError(null)
@@ -52,7 +52,7 @@ export default function CompetitionsPage() {
     }
   }
 
-  if (!user) {
+  if (!isAdmin) {
     return (
       <main className="flex-1 flex items-center justify-center px-12 py-8 bg-[#F6F6F6]">
         <p className="text-sm text-center text-[#57595A]">Log in as admin to manage competitions.</p>

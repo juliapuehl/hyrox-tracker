@@ -14,7 +14,7 @@ import { mapCompetitionEntryDoc } from "@/lib/participantMapping"
 import type { Participant } from "@/lib/types"
 
 export default function TimeTrackerPage() {
-  const { user } = useAuth()
+  const { isAdmin } = useAuth()
   const { activeCompetitionId, isLoading: isLoadingActiveCompetition } = useActiveCompetitionId()
   const [rawParticipants, setRawParticipants] = useState<Participant[]>([])
   const [isLoadingParticipants, setIsLoadingParticipants] = useState(true)
@@ -43,7 +43,7 @@ export default function TimeTrackerPage() {
         participants={participants.filter((p) => p.status !== "finished")}
         statsParticipants={participants}
         isLoading={isLoading}
-        canAddParticipant={!!user}
+        canAddParticipant={isAdmin}
         activeCompetitionId={activeCompetitionId}
         selectedParticipantId={selectedParticipantId}
         onSelectParticipant={(participant) => setSelectedParticipantId(participant.id)}

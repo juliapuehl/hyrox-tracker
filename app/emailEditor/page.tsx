@@ -16,7 +16,7 @@ function formatStartTime(date: Date): string {
 }
 
 export default function EmailEditorPage() {
-  const { user } = useAuth()
+  const { isAdmin } = useAuth()
   const { activeCompetitionId, isLoading: isLoadingActiveCompetition } = useActiveCompetitionId()
   const [rawParticipants, setRawParticipants] = useState<Participant[]>([])
   const [isLoadingParticipants, setIsLoadingParticipants] = useState(true)
@@ -42,7 +42,7 @@ export default function EmailEditorPage() {
       <ParticipantsSidebar
         participants={participants}
         isLoading={isLoading}
-        canAddParticipant={!!user}
+        canAddParticipant={isAdmin}
         activeCompetitionId={activeCompetitionId}
         showStats={false}
         getSecondaryLabel={(p) => formatStartTime(p.startTime)}

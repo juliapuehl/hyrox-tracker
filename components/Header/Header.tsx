@@ -15,7 +15,7 @@ function navLinkClass(active: boolean): string {
 }
 
 export default function Header() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -87,7 +87,7 @@ export default function Header() {
               <Mail size={18} />
               <span className="hidden md:inline">Email Editor</span>
             </Link>
-            {user && (
+            {isAdmin && (
               <Link
                 href="/competitions"
                 aria-label="Competitions"
